@@ -1,0 +1,55 @@
+[project]
+name = "muclearn"
+version = "0.1.4"
+description = "A collection of helpers and tools for machine learning."
+authors = [
+    { name = "Fabian Reinold", email = "fabian.reinold@muenchen.de" },
+]
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+requires-python = ">=3.11"
+keywords = ["machine-learning", "pandas", "datetime", "holidays", "munich"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "requests>=2.34,<3",
+    "pandas>=3.1,<4",
+    # holidays releases updated holiday data every few weeks; pinning a
+    # 0.x minor would freeze the calendar data, so use a floor instead.
+    "holidays>=0.109",
+    "scikit-learn>=1.9,<2",
+    "geopy>=2.5,<3",
+]
+
+[project.urls]
+Homepage = "https://github.com/it-at-m/muclearn"
+Repository = "https://github.com/it-at-m/muclearn"
+Issues = "https://github.com/it-at-m/muclearn/issues"
+Changelog = "https://github.com/it-at-m/muclearn/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "pre-commit==4.7.0",
+    "pytest>=8.4",
+    "ruff==0.17.6",
+    "ty==0.0.108",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["poetry-core>=2.0.0"]
+build-backend = "poetry.core.masonry.api"
