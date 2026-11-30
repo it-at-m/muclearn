@@ -6,16 +6,22 @@ import pandas as pd
 import requests
 import sklearn.preprocessing
 
-STATIONS_URL = "https://www.mvg.de/api/fahrinfo/location/queryWeb?q="
+STATIONS_URL = "https://www.mvg.de/.rest/zdm/stations"
 
 
 def get_stations():
-    """Gets all stations in the MVV, including their coordinates and means of transport available there."""
-    req = requests.get(STATIONS_URL)
-    data = req.json()
-    stations = pd.DataFrame(data["locations"])
+    """Gets all stations in the MVV, including their coordinates and means of transport available there.
 
-    stations = stations[(stations.place == "München") & (stations.type == "station")]
+    Uses the MVG station database (ZDM). The former Fahrinfo ``location/queryWeb``
+    endpoint was retired and only serves error pages, so this now returns all
+    stops (including pure bus stops) instead of only combined stations.
+    """
+    req = requests.get(STATIONS_URL, timeout=30)
+    req.raise_for_status()
+    data = req.json()
+    stations = pd.DataFrame(data)
+
+    stations = stations[stations.place == "München"]
     stations = stations.rename(columns={"latitude": "lat", "longitude": "lon", "products": "types"})
     stations = stations.filter(["name", "lat", "lon", "types"])
     stations = stations.reset_index(drop=True)
@@ -28,11 +34,11 @@ def get_stations():
     return stations_enc
 
 
-def get_nearest_stations(adress, stations):
+def get_nearest_stations(address, stations):
     """Gets the distance in meters to the nearest station of each type of transport.
 
     Args:
-        adress (str): The address to geocode and measure distances from.
+        address (str): The address to geocode and measure distances from.
         stations (pandas.DataFrame): Stations as returned by `get_stations`.
 
     Returns:
@@ -40,7 +46,9 @@ def get_nearest_stations(adress, stations):
             station and train station.
     """
     geocoder = geopy.geocoders.Nominatim(user_agent="Station Calculator")
-    location = geocoder.geocode(adress)
+    location = geocoder.geocode(address, timeout=10)
+    if location is None:
+        raise ValueError(f"Could not geocode address: {address!r}")
     nearest_stations = stations.loc[:]
     nearest_stations["distance"] = nearest_stations.apply(
         lambda x: round(geopy.distance.distance((location.latitude, location.longitude), (x.lat, x.lon)).meters),

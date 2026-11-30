@@ -1,5 +1,9 @@
 """Tests for the datetime feature engineering helpers."""
 
+import datetime
+import json
+from importlib import resources
+
 import pandas as pd
 
 from muclearn import date
@@ -116,3 +120,24 @@ def test_dates_outside_holiday_data_range():
     # School holiday data covers 1946-2028 only.
     assert result["ferien_by"].iloc[0] == 0
     assert result["hour"].iloc[0] == 8
+
+
+def test_nat_rows_yield_nan_features():
+    df = pd.DataFrame({"datetime": pd.to_datetime(["2024-05-01 09:30:00", None])})
+    result = date.calculate_datetime_features(df)
+
+    assert result["holiday"].iloc[0] == 1
+    assert result.iloc[1].isna().all()
+
+
+def test_ferien_data_is_valid():
+    resource = resources.files("muclearn") / "resources" / "ferien_by.json"
+    data = json.loads(resource.read_text(encoding="utf-8"))
+
+    for year, periods in data.items():
+        for name, (start, end) in periods.items():
+            start_date = datetime.date.fromisoformat(start)
+            end_date = datetime.date.fromisoformat(end)
+            assert start_date <= end_date, f"{year}.{name}: start {start} is after end {end}"
+            # The longest school holiday period is the summer break (~6 weeks).
+            assert (end_date - start_date).days <= 100, f"{year}.{name}: implausible duration ({start}..{end})"

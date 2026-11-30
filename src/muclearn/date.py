@@ -9,6 +9,7 @@ import json
 from importlib import resources
 
 import holidays
+import pandas as pd
 
 __seasons = [
     range(80, 172),  # Spring
@@ -40,6 +41,8 @@ def calculate_datetime_features(df, column="datetime", start_year=None):
     - Bavarian holidays (german: "Bayerische Feiertage") including days before (pre_) and after (post_)
     - Bavarian school holidays (german: "Bayerische Schulferien", data covers 1946-2028)
 
+    Rows with missing datetimes (NaT) get NaN in all derived feature columns.
+
     Args:
         df (pandas.DataFrame): Dataframe containing the datetime column.
         column (str): The datetime column in the passed dataframe. Defaults to "datetime".
@@ -64,6 +67,8 @@ def calculate_datetime_features(df, column="datetime", start_year=None):
 
 
 def __calculate_season(dayofyear):
+    if pd.isna(dayofyear):
+        return float("nan")
     for season, i in zip(__seasons, range(len(__seasons))):
         if dayofyear in season:
             return i
@@ -71,10 +76,14 @@ def __calculate_season(dayofyear):
 
 
 def __calculate_holiday(date, offset=0):
+    if pd.isna(date):
+        return float("nan")
     return int(date - datetime.timedelta(days=offset) in __de_by_holidays)
 
 
 def __calculate_ferien(date):
+    if pd.isna(date):
+        return float("nan")
     year_index = date.year
     if date.month == 1:
         year_index -= 1
